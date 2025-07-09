@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:validation="http://www.mulesoft.org/schema/mule/validation" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:batch="http://www.mulesoft.org/schema/mule/batch" xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd  http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd http://www.mulesoft.org/schema/mule/batch http://www.mulesoft.org/schema/mule/batch/current/mule-batch.xsd
+http://www.mulesoft.org/schema/mule/validation http://www.mulesoft.org/schema/mule/validation/current/mule-validation.xsd">
+    <http:listener-config name="library-api-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8081" />
+    </http:listener-config>
+    <apikit:config name="library-api-config" api="resource::f4e83565-b5da-4657-9525-647d24956bf3:library-api:1.0.1:raml:zip:library-api.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <db:config name="Database_Config" doc:name="Database Config" doc:id="7b4057cd-abec-41cb-a32a-8a18065ca019">
+        <db:generic-connection url="jdbc:postgresql://localhost:5432/library_db" driverClassName="org.postgresql.Driver" user="postgres" password="postgres" />
+    </db:config>
+    <flow name="library-api-main" doc:id="cd730801-94de-45ae-b986-e9d4904b38ec">
+        <http:listener config-ref="library-api-httpListenerConfig" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="library-api-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">406</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">415</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">501</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="library-api-console">
+        <http:listener config-ref="library-api-httpListenerConfig" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="library-api-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+	<flow name="post:\books:application\json:library-api-config">
+        <set-payload value="#[&quot;payload&quot;]" doc:name="Set Payload" doc:id="6bf272b8-deb6-46eb-b3c5-de7c81fa4239" />
+		<ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "Libro creato con successo",
+  timestamp: now() as String
+}
+]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <!-- [STUDIO:"Choice"]<choice doc:name="Choice" doc:id="4ffeaf85-6381-4d80-93b9-5ef5a011318b" >
+			<when expression='#[payload.formato == "digitale"&#93;'>
+				<set-payload value='#[%dw 2.0&#10;output application/json&#10;&#45;&#45;-&#10;"il libro è in formato digitale"&#93;' doc:name="Set Payload" doc:id="bcb56339-d1a4-45c8-9745-b83f0c354de4" />
+				<set-payload value='#[%dw 2.0&#10;output application/json&#10;&#45;&#45;-&#10;"il libro è in formato cartaceo"&#93;' doc:name="Set Payload" doc:id="339a09aa-5dc2-4afd-80e6-0877db77a596" />
+			</when>
+			<otherwise >
+				<set-payload value='#[%dw 2.0&#10;output application/json&#10;&#45;&#45;-&#10;"il formato del libro non è corretto"&#93;' doc:name="Set Payload" doc:id="6dee3980-1120-4c37-bbe2-04d54dc22cc5" />
+			</otherwise>
+		</choice> [STUDIO] -->
+		<!-- [STUDIO:"Scatter-Gather"]<scatter-gather doc:name="Scatter-Gather" doc:id="128fdc20-efa1-4e57-9afd-be436cc2c90d" timeout="10000 ms" maxConcurrency="1"/> [STUDIO] -->
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="0ebd1986-aeec-4335-8151-5de209490d60" type="ANY">
+				<set-payload value="payload" doc:name="Set Payload" doc:id="3663f32b-edd8-49d1-932d-691ff6448cc2" />
+			</on-error-continue>
+		</error-handler>
+    </flow>
+    <flow name="get:\books\(id):library-api-config">
+		<validation:validate-size doc:name="Validate size" doc:id="adbd0b5d-930c-4ce2-9949-17ca27814aef" value="#[attributes.uriParams.id]" min="1" max="5" message='lunghezza non valida' />
+		<set-variable value="#[attributes.uriParams.id]" doc:name="Set Variable" doc:id="5b1a5058-75dc-41ae-baeb-133f5c50cc93" variableName="nome"/>
+		<logger level="INFO" doc:name="Logger" doc:id="ab5965bf-58d4-4a45-8e0c-de62e1a20dbe" message="#[attributes.queryParams.id]"/>
+		<db:select doc:name="Select" doc:id="75c6fa5f-ba64-4e7d-88f0-905ebf1efd6f" config-ref="Database_Config">
+            <db:sql><![CDATA[SELECT * FROM public.libri;]]></db:sql>
+            <db:parameter-types />
+        </db:select>
+		<set-variable value="#[[]]" doc:name="Set Variable" doc:id="9e8ffe36-517a-4bfb-99cd-9c925b6269a3" variableName="risultato"/>
+		<foreach doc:name="For Each" doc:id="49d7edc5-642b-4eae-a146-ce1b424d5227" collection="#[payload]">
+			<logger level="INFO" doc:name="Logger" doc:id="cc5163d0-5558-4473-a03e-6f23746f09e2" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;  "Titolo libro": payload.titolo,&#10;  "ID libro": payload.id&#10;}]' />
+			<ee:transform doc:name="Transform Message">
+            <ee:message>
+			</ee:message>
+			<ee:variables>
+					<ee:set-variable variableName="risultato" ><![CDATA[%dw 2.0
+output application/json
+---
+if
+(payload.id == vars.nome) vars.risultato + payload
+else vars.risultato
+]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+		</foreach>
+		<!-- [STUDIO:"Select"]<db:select doc:name="Select" doc:id="9cce724b-debc-4bfb-b528-4ab5e747c64c" config-ref="Database_Config">
+			<db:sql ><![CDATA[SELECT * FROM "libri" WHERE "id" = :id;&#93;&#93;></db:sql>
+			<db:input-parameters ><![CDATA[#[{ id: attributes.queryParams.id }&#93;&#93;&#93;></db:input-parameters>
+		</db:select> [STUDIO] -->
+		<set-payload value='#[%dw 2.0&#10;output application/json&#10;---&#10;vars.risultato[0]]' doc:name="Set Payload" doc:id="71212619-4869-47da-b1bd-802579cac4d2" />
+		<!-- [STUDIO:"Transform Message"]<ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+&#45;&#45;-
+{
+  Autore: "Stephen King",
+  isbn: "12345",
+  "tipo-copertina": "rigida",
+  titolo: "italiano",
+  formato: "digitale"
+} as Object {encoding: "UTF-8", mediaType: "application/json"}&#93;&#93;></ee:set-payload>
+            </ee:message>
+        </ee:transform> [STUDIO] -->
+    </flow>
+</mule>
