@@ -1,0 +1,4 @@
+%dw 2.0
+
+type auto_f79ceb56_e470_4569_89a9_6c70a1e62b1d_Input_Payload = String
+
