@@ -107,7 +107,7 @@ output application/json
     <flow name="library-apiFlow" doc:id="f79ceb56-e470-4569-89a9-6c70a1e62b1d">
         <db:stored-procedure doc:name="Stored procedure" doc:id="a3d86c23-e17c-4d41-ba50-f75b539ee24f" config-ref="Database_Config">
             <db:sql><![CDATA[CALL public.aggiungi_libro(:id,:autore,:isbn,:titolo,:copertina,:lingua,:formato)]]></db:sql>
-            <db:input-parameters><![CDATA[#[{ id: payload.id, autore:payload.autore, isbn:payload.isbn, formato:payload.formato, copertina:payload.copertina, titolo:payload.titolo, lingua:payload.lingua_titolo 
+            <db:input-parameters><![CDATA[#[{ id: payload.id, autore: payload.autore, isbn: payload.isbn, formato: payload.formato, copertina: payload.copertina, titolo: payload.titolo, lingua: payload.lingua_titolo 
 	
 }]]]></db:input-parameters>
         </db:stored-procedure>
