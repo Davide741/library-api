@@ -114,7 +114,7 @@ output application/json
         </db:stored-procedure>
     </flow>
     <flow name="get:\books\(id):library-api-config">
-        <validation:validate-size doc:name="Validate size" doc:id="adbd0b5d-930c-4ce2-9949-17ca27814aef" value="#[attributes.uriParams.id]" min="1" max="5" message="lunghezza non valida" />
+        <validation:validate-size doc:name="Validate size" doc:id="adbd0b5d-930c-4ce2-9949-17ca27814aef" value="#[attributes.uriParams.id]" min="1" max="7" message="lunghezza non valida" />
         <set-variable value="#[attributes.uriParams.id]" doc:name="Set Variable" doc:id="5b1a5058-75dc-41ae-baeb-133f5c50cc93" variableName="nome" />
         <logger level="INFO" doc:name="Logger" doc:id="ab5965bf-58d4-4a45-8e0c-de62e1a20dbe" message="#[attributes.queryParams.id]" />
         <db:select doc:name="Select" doc:id="75c6fa5f-ba64-4e7d-88f0-905ebf1efd6f" config-ref="Database_Config">
